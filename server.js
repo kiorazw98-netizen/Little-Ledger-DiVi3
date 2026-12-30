@@ -181,8 +181,13 @@ function createApp({
   app.disable("x-powered-by");
   app.set("trust proxy", cookieSecure ? 1 : false);
   app.locals.db = db;
-  app.locals.close = () => db.close();
-  app.use((req, res, next) => {
+app.locals.close = () => db.close();
+
+app.get("/health", (_req, res) => {
+  res.status(200).type("text/plain").send("ok");
+});
+
+app.use((req, res, next) => {
     res.set({
       "X-Content-Type-Options": "nosniff",
       "X-Frame-Options": "DENY",
