@@ -179,7 +179,7 @@ function createApp({
   const publicDirectory = path.join(__dirname, "public");
 
   app.disable("x-powered-by");
-  app.set("trust proxy", cookieSecure ? "loopback" : false);
+  app.set("trust proxy", cookieSecure ? 1 : false);
   app.locals.db = db;
   app.locals.close = () => db.close();
   app.use((req, res, next) => {
