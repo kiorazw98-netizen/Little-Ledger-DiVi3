@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111214">
+  <title>Sign in — Little Ledger</title>
+  <link rel="stylesheet" href="/login.css">
+  <script src="/login.js" defer></script>
+</head>
+<body>
+  <main class="login-card">
+    <a class="brand" href="/login" aria-label="Little Ledger sign in">
+      <span class="brand-mark" aria-hidden="true">◆</span>
+      <span>little<span class="brand-light">ledger</span></span>
+    </a>
+    <p class="eyebrow">OWNER ACCESS</p>
+    <h1>Welcome back.</h1>
+    <p class="description">Sign in to manage your shop and sales.</p>
+    <form id="login-form">
+      <label for="password">Owner password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+      <p id="login-error" class="login-error" role="alert" hidden></p>
+      <button type="submit" id="login-submit">Sign in</button>
+    </form>
+  </main>
+</body>
+</html>

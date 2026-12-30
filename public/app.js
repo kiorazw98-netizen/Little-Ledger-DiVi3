@@ -1,5 +1,6 @@
 const state = { products: [], lowStock: [], deletingId: null, toastTimer: null };
 const money = new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR" });
+const chartColors = ["#173b67", "#14532d", "#571a1a", "#35104a"];
 const signatureStorageKey = "little-ledger-report-signature";
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -82,6 +83,172 @@ async function loadDashboard() {
   renderLowStock();
   renderInventory();
   renderRecentSales(data.recentSales);
+  renderSalesTrend(data.salesTrend, data.weeklyRevenue);
+  renderSalesMix(data.salesMix);
+  renderStockHealth(data.stockStatus);
+}
+
+function renderSalesTrend(days, total) {
+  const width = 680;
+  const height = 190;
+  const left = 42;
+  const right = 14;
+  const chartTop = 12;
+  const chartBottom = 145;
+  const maxRevenue = Math.max(1, ...days.map((day) => day.revenue));
+  const plotWidth = width - left - right;
+  const slotWidth = plotWidth / days.length;
+  const barWidth = Math.min(34, slotWidth * 0.48);
+  const labels = days.map((day, index) => {
+    const x = left + slotWidth * index + slotWidth / 2;
+    const barHeight = day.revenue ? Math.max(2, (day.revenue / maxRevenue) * (chartBottom - chartTop)) : 0;
+    const y = chartBottom - barHeight;
+    const right = x + barWidth / 2;
+    const label = new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(new Date(`${day.date}T00:00:00`));
+    const bar = day.revenue ? `
+      <path class="trend-bar-side" d="M${right - 2} ${y + 2} L${right + 5} ${y - 4} L${right + 5} ${chartBottom - 4} L${right - 2} ${chartBottom} Z"></path>
+      <path class="trend-bar-cap" d="M${x - barWidth / 2 + 3} ${y + 1} L${x - barWidth / 2 + 8} ${y - 4} L${right + 5} ${y - 4} L${right} ${y + 1} Z"></path>
+      <rect class="trend-bar" x="${x - barWidth / 2}" y="${y}" width="${barWidth}" height="${barHeight}" rx="5">
+        <title>${escapeHtml(label)}: ${escapeHtml(money.format(day.revenue))} revenue, ${escapeHtml(money.format(day.profit))} profit, ${day.salesCount} sales</title>
+      </rect>` : "";
+    return `<g>
+      ${bar}
+      <text class="trend-day" x="${x}" y="${height - 12}" text-anchor="middle">${escapeHtml(label)}</text>
+    </g>`;
+  }).join("");
+  $("#trend-total").textContent = money.format(total);
+  $("#sales-trend").innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Daily revenue for the last seven days">
+    <defs>
+      <linearGradient id="purple-bar-gradient" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0%" stop-color="#9878cb"></stop>
+        <stop offset="35%" stop-color="#59368f"></stop>
+        <stop offset="100%" stop-color="#281044"></stop>
+      </linearGradient>
+      <filter id="purple-bar-shadow" x="-40%" y="-40%" width="190%" height="200%">
+        <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#3b1b66" flood-opacity=".32"></feDropShadow>
+      </filter>
+    </defs>
+    <line class="trend-gridline" x1="${left}" y1="${chartTop}" x2="${width - right}" y2="${chartTop}"></line>
+    <line class="trend-gridline" x1="${left}" y1="${(chartTop + chartBottom) / 2}" x2="${width - right}" y2="${(chartTop + chartBottom) / 2}"></line>
+    <line class="trend-axis" x1="${left}" y1="${chartBottom}" x2="${width - right}" y2="${chartBottom}"></line>
+    <text class="trend-scale" x="${left - 6}" y="${chartTop + 4}" text-anchor="end">${escapeHtml(money.format(maxRevenue))}</text>
+    <text class="trend-scale" x="${left - 6}" y="${chartBottom}" text-anchor="end">R 0</text>
+    ${labels}
+  </svg>`;
+}
+
+function chartLegendItem(label, value, percent, colorIndex) {
+  const colorClass = `chart-tone-${colorIndex % chartColors.length}`;
+  return `<li>
+    <span class="chart-legend-name">
+      <span class="chart-swatch ${colorClass}" aria-hidden="true"></span>
+      <span class="chart-legend-label" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+    </span>
+    <span class="chart-legend-value">${escapeHtml(value)}<small>${escapeHtml(percent)}</small></span>
+  </li>`;
+}
+
+function renderSalesMix(salesMix) {
+  const topProducts = salesMix.slice(0, 5);
+  const remaining = salesMix.slice(5);
+  if (remaining.length) {
+    topProducts.push({
+      productName: "Other products",
+      revenue: remaining.reduce((sum, item) => sum + item.revenue, 0)
+    });
+  }
+  const total = topProducts.reduce((sum, item) => sum + item.revenue, 0);
+  const visual = $("#sales-mix-chart");
+  const legend = $("#sales-mix-legend");
+  if (!total) {
+    visual.innerHTML = '<div class="chart-empty">Record sales to see your product mix.</div>';
+    legend.innerHTML = "";
+    return;
+  }
+
+  const circumference = 2 * Math.PI * 57;
+  let offset = 0;
+  const segments = topProducts.map((item, index) => {
+    const length = circumference * item.revenue / total;
+    const title = `${item.productName}: ${money.format(item.revenue)} (${(item.revenue / total * 100).toFixed(1)}%)`;
+    const segment = `<circle cx="90" cy="90" r="57" fill="none" stroke="${chartColors[index % chartColors.length]}"
+      stroke-width="20" stroke-dasharray="${length} ${circumference - length}" stroke-dashoffset="${-offset}"
+      transform="rotate(-90 90 90)"><title>${escapeHtml(title)}</title></circle>`;
+    offset += length;
+    return segment;
+  }).join("");
+  visual.innerHTML = `<svg viewBox="0 0 180 180" role="img" aria-label="Revenue share by product over the last 30 days">
+    <circle cx="90" cy="90" r="57" fill="none" stroke="#303234" stroke-width="20"></circle>
+    ${segments}
+    <text class="chart-center-value" x="90" y="87" text-anchor="middle">${escapeHtml(money.format(total))}</text>
+    <text class="chart-center-label" x="90" y="106" text-anchor="middle">30-day sales</text>
+  </svg>`;
+  legend.innerHTML = topProducts.map((item, index) => chartLegendItem(
+    item.productName,
+    money.format(item.revenue),
+    `${(item.revenue / total * 100).toFixed(0)}%`,
+    index
+  )).join("");
+}
+
+function pieSlicePath(startAngle, endAngle, radius) {
+  const center = 90;
+  const point = (angle) => {
+    const radians = angle * Math.PI / 180;
+    return { x: center + radius * Math.cos(radians), y: center + radius * Math.sin(radians) };
+  };
+  const start = point(startAngle);
+  const end = point(endAngle);
+  const largeArc = endAngle - startAngle > 180 ? 1 : 0;
+  return `M${center} ${center} L${start.x} ${start.y} A${radius} ${radius} 0 ${largeArc} 1 ${end.x} ${end.y} Z`;
+}
+
+function renderStockHealth(stockStatus) {
+  const statuses = [
+    { status: "In stock", colorIndex: 0 },
+    { status: "Running low", colorIndex: 1 },
+    { status: "Out of stock", colorIndex: 2 }
+  ];
+  const counts = new Map(stockStatus.map((item) => [item.status, item.productCount]));
+  const entries = statuses.map((item) => ({
+    ...item,
+    productCount: counts.get(item.status) || 0
+  }));
+  const total = entries.reduce((sum, item) => sum + item.productCount, 0);
+  const visual = $("#stock-health-chart");
+  const legend = $("#stock-health-legend");
+  if (!total) {
+    visual.innerHTML = '<div class="chart-empty">Add products to see inventory health.</div>';
+    legend.innerHTML = "";
+    return;
+  }
+
+  let angle = -90;
+  const slices = entries.filter((item) => item.productCount > 0).map((item) => {
+    const sweep = item.productCount / total * 360;
+    const startAngle = angle;
+    angle += sweep;
+    const title = `${item.status}: ${item.productCount} ${item.productCount === 1 ? "product" : "products"} (${(item.productCount / total * 100).toFixed(1)}%)`;
+    const shape = item.productCount === total
+      ? `<circle cx="90" cy="90" r="68" fill="url(#pie-gradient-${item.colorIndex})" stroke="#232427" stroke-width="1.5"></circle>`
+      : `<path d="${pieSlicePath(startAngle, angle, 68)}" fill="url(#pie-gradient-${item.colorIndex})" stroke="#232427" stroke-width="1.5"></path>`;
+    return `<g><title>${escapeHtml(title)}</title>${shape}</g>`;
+  }).join("");
+  visual.innerHTML = `<svg viewBox="0 0 180 180" role="img" aria-label="Active products by stock status">
+    <defs>
+      <linearGradient id="pie-gradient-0" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#244b7d"></stop><stop offset="48%" stop-color="#173b67"></stop><stop offset="100%" stop-color="#0d1d32"></stop></linearGradient>
+      <linearGradient id="pie-gradient-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#24633b"></stop><stop offset="48%" stop-color="#14532d"></stop><stop offset="100%" stop-color="#0c2e19"></stop></linearGradient>
+      <linearGradient id="pie-gradient-2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#651e26"></stop><stop offset="48%" stop-color="#571a1a"></stop><stop offset="100%" stop-color="#2a0a0e"></stop></linearGradient>
+      <filter id="pie-slice-shadow" x="-25%" y="-25%" width="150%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000000" flood-opacity=".45"></feDropShadow></filter>
+    </defs>
+    <g filter="url(#pie-slice-shadow)">${slices}</g>
+  </svg>`;
+  legend.innerHTML = entries.filter((item) => item.productCount > 0).map((item) => chartLegendItem(
+    item.status,
+    `${item.productCount} ${item.productCount === 1 ? "product" : "products"}`,
+    `${(item.productCount / total * 100).toFixed(0)}%`,
+    item.colorIndex
+  )).join("");
 }
 
 function renderStockWatch() {
@@ -238,8 +405,15 @@ function navigate(view) {
 
 function initialize() {
   $("#today-label").textContent = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date());
-  $("#report-from").value = "2026-10-12";
-  $("#report-to").value = "2026-12-31";
+  const today = new Date();
+  const thirtyDaysAgo = new Date(today);
+  thirtyDaysAgo.setDate(today.getDate() - 29);
+  const toInputDate = (date) => {
+    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return localDate.toISOString().slice(0, 10);
+  };
+  $("#report-from").value = toInputDate(thirtyDaysAgo);
+  $("#report-to").value = toInputDate(today);
   try {
     const signature = localStorage.getItem(signatureStorageKey) || "";
     $("#owner-signature").value = signature;
@@ -273,6 +447,14 @@ function initialize() {
   $("#product-search").addEventListener("input", renderInventory);
   $("#apply-report").addEventListener("click", () => loadReport().catch((error) => showToast(error.message, true)));
   $("#print-report").addEventListener("click", () => window.print());
+  $("#logout").addEventListener("click", async () => {
+    try {
+      await api("/api/auth/logout", { method: "POST" });
+      window.location.assign("/login");
+    } catch (error) {
+      showToast(error.message, true);
+    }
+  });
   $("#owner-signature").addEventListener("input", (event) => {
     const signature = event.currentTarget.value.trim();
     $("#signature-preview").textContent = signature;

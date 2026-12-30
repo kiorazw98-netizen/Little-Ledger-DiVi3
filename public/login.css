@@ -1,0 +1,28 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: radial-gradient(ellipse at 70% 0%, #1b1822 0, #111214 52%);
+  color: #e6e7e8;
+}
+
+* { box-sizing: border-box; }
+body { display: grid; min-height: 100vh; place-items: center; margin: 0; padding: 22px; }
+.login-card { width: min(100%, 390px); padding: 38px; border: 1px solid #3a3c41; border-radius: 16px; background: linear-gradient(150deg, #282a2e 0%, #1e2023 48%, #18191b 100%); box-shadow: 0 22px 65px rgb(0 0 0 / 42%), inset 0 1px 0 rgb(255 255 255 / 8%); }
+.brand { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 42px; color: #eceeef; font-size: 19px; font-weight: 800; letter-spacing: -1px; text-decoration: none; }
+.brand-mark { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 12px; background: #303234; color: #d1d4d6; font-size: 13px; }
+.brand-light { color: #b9bdc0; font-weight: 500; }
+.eyebrow { margin: 0 0 8px; color: #c1c4c7; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; }
+h1 { margin: 0 0 8px; font-size: 29px; letter-spacing: -1px; }
+.description { margin: 0 0 28px; color: #a4a7aa; font-size: 13px; }
+label { display: block; margin-bottom: 8px; color: #c7c9cb; font-size: 12px; font-weight: 600; }
+input { width: 100%; height: 43px; padding: 0 11px; border: 1px solid #414447; border-radius: 8px; background: #171819; color: #e8e9ea; font: inherit; }
+input:focus-visible, button:focus-visible { outline: 3px solid #987fb8; outline-offset: 2px; }
+button { width: 100%; min-height: 42px; margin-top: 18px; border: 1px solid #785c9e; border-radius: 8px; background: linear-gradient(180deg, #795ea5 0%, #523579 42%, #2d1948 100%); color: #fff; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; box-shadow: 0 5px 15px rgb(58 34 88 / 30%), inset 0 1px 0 rgb(255 255 255 / 22%), inset 0 -2px 0 rgb(25 13 40 / 52%); }
+button:hover { background: linear-gradient(180deg, #896fb2 0%, #604287 42%, #382253 100%); }
+button:disabled { cursor: wait; opacity: .65; }
+.login-error { margin: 10px 0 0; color: #e4b5b2; font-size: 12px; }
+
+@media (max-width: 480px) {
+  .login-card { padding: 29px 24px; }
+  .brand { margin-bottom: 34px; }
+}

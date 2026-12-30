@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1b30">
+  <meta name="theme-color" content="#111214">
   <title>Stock & Sales — Shop dashboard</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
@@ -51,6 +51,7 @@
         <div class="breadcrumb"><span>Workspace</span><span class="crumb-slash">/</span><strong id="breadcrumb-current">Overview</strong></div>
         <div class="topbar-actions">
           <span class="today-label" id="today-label"></span>
+          <button class="button button-quiet logout-button" id="logout" type="button">Sign out</button>
           <button class="icon-button alert-button" id="alert-button" aria-label="View low stock alerts">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
             <span class="alert-dot" id="alert-dot" hidden></span>
@@ -94,6 +95,35 @@
               <div class="stat-value" id="low-stock-count">0</div>
               <div class="stat-foot"><span class="stat-indicator warning-indicator">!</span><span>At or below your alert level</span></div>
             </article>
+          </div>
+
+          <section class="panel trend-panel" aria-labelledby="trend-heading">
+            <div class="panel-heading">
+              <div><h2 id="trend-heading">Sales trend</h2><p>Daily revenue over the last seven days.</p></div>
+              <div class="trend-summary"><span>7-day revenue</span><strong id="trend-total">R 0</strong></div>
+            </div>
+            <div id="sales-trend" class="sales-trend"></div>
+          </section>
+
+          <div class="analytics-grid">
+            <section class="panel analytics-panel" aria-labelledby="sales-mix-heading">
+              <div class="panel-heading">
+                <div><h2 id="sales-mix-heading">Sales mix</h2><p>Top products by revenue · last 30 days.</p></div>
+              </div>
+              <div class="chart-content">
+                <div id="sales-mix-chart" class="chart-visual"></div>
+                <ul id="sales-mix-legend" class="chart-legend"></ul>
+              </div>
+            </section>
+            <section class="panel analytics-panel" aria-labelledby="stock-health-heading">
+              <div class="panel-heading">
+                <div><h2 id="stock-health-heading">Inventory health</h2><p>Active products by stock status.</p></div>
+              </div>
+              <div class="chart-content">
+                <div id="stock-health-chart" class="chart-visual"></div>
+                <ul id="stock-health-legend" class="chart-legend"></ul>
+              </div>
+            </section>
           </div>
 
           <div class="dashboard-grid">
